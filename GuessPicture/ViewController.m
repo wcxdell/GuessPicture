@@ -10,6 +10,7 @@
 
 @interface ViewController ()
 @property (nonatomic,strong) UIButton * coverButton;
+@property (nonatomic) BOOL zoomed;
 @property (strong, nonatomic) IBOutlet UIButton *imageButton;
 
 @end
@@ -25,31 +26,21 @@
     return UIStatusBarStyleLightContent;
 }
 - (IBAction)zoomAction {
-    CGFloat viewX;
-    CGFloat viewY;
-    CGFloat viewW;
-    CGFloat viewH;
-    if (self.coverButton.alpha == 0.0) {
-        self.coverButton.alpha = 0.5f;
-        viewW = self.view.frame.size.width;
-        viewH = viewW;
-        viewY = (self.view.frame.size.height - viewH) * 0.5;
-        viewX = 0.0;
-        
-        [self.view bringSubviewToFront:self.imageButton];
-    }else{
-        
-        viewW = 150.0;
-        viewH = viewW;
-        viewX = 85.0;
-        viewY = 96.0;
-        
-        self.coverButton.alpha = 0.0f;
+    self.zoomed = !self.zoomed;
+    UIButton *cover = self.coverButton;
+    if (self.zoomed) [self.view bringSubviewToFront:self.imageButton];
+    CGAffineTransform transform = CGAffineTransformIdentity;
+    if (self.zoomed && self.imageButton.bounds.size.width > 0) {
+        CGPoint center = self.imageButton.center;
+        CGFloat scale = MIN(self.view.bounds.size.width / self.imageButton.bounds.size.width,
+                            self.view.bounds.size.height / self.imageButton.bounds.size.height);
+        transform = CGAffineTransformMakeTranslation(CGRectGetMidX(self.view.bounds)-center.x,CGRectGetMidY(self.view.bounds)-center.y);
+        transform = CGAffineTransformScale(transform,scale,scale);
     }
-    
-    [UIView animateWithDuration:1.0f animations:^{
-        self.imageButton.frame = CGRectMake(viewX, viewY, viewW, viewH);
-    }];
+    [UIView animateWithDuration:0.3 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction animations:^{
+        cover.alpha = self.zoomed ? 0.5 : 0;
+        self.imageButton.transform = transform;
+    } completion:nil];
 }
 
 #pragma mark - Getter
@@ -58,6 +49,7 @@
     if (!_coverButton) {
         _coverButton = [UIButton buttonWithType:UIButtonTypeCustom];
         _coverButton.frame = self.view.bounds;
+        _coverButton.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         _coverButton.backgroundColor = [UIColor blackColor];
         _coverButton.alpha = 0.0;
         
